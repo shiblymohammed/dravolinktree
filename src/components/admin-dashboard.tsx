@@ -64,12 +64,25 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
   useEffect(() => { if (pendingCollectionDelete) collectionDeleteDialog.current?.showModal(); else collectionDeleteDialog.current?.close(); }, [pendingCollectionDelete]);
   useEffect(() => { if (pendingCarouselDelete) carouselDeleteDialog.current?.showModal(); else carouselDeleteDialog.current?.close(); }, [pendingCarouselDelete]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(""), 5000); return () => clearTimeout(timer); }, [notice]);
+  const collectionPreviewRef = useRef<string | null>(null);
+  function updateCollectionPreview(nextFile: File | null) {
+    if (collectionPreviewRef.current) {
+      URL.revokeObjectURL(collectionPreviewRef.current);
+      collectionPreviewRef.current = null;
+    }
+    if (nextFile) {
+      const objectUrl = URL.createObjectURL(nextFile);
+      collectionPreviewRef.current = objectUrl;
+      setCollectionPreviewUrl(objectUrl);
+    } else {
+      setCollectionPreviewUrl(null);
+    }
+  }
   useEffect(() => {
-    if (!collectionFile) { setCollectionPreviewUrl(null); return; }
-    const objectUrl = URL.createObjectURL(collectionFile);
-    setCollectionPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [collectionFile]);
+    return () => {
+      if (collectionPreviewRef.current) URL.revokeObjectURL(collectionPreviewRef.current);
+    };
+  }, []);
 
   const published = brochures.filter(item => item.published).length;
   const shown = brochures.filter(item => `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase()) && (filter === "All brochures" || item.published === (filter === "Published")));
@@ -109,6 +122,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     setEditingCollection(item);
     setCollectionName(item?.name || "");
     setCollectionFile(null);
+    updateCollectionPreview(null);
     setCollectionError("");
     setCollectionModalOpen(true);
   }
@@ -128,6 +142,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     if (!ext || !["jpg", "jpeg", "png", "webp"].includes(ext)) { setCollectionError("Only JPG, PNG, and WebP images are allowed."); return; }
     if (chosen.size > MAX_IMAGE_SIZE) { setCollectionError("Image must be 5 MB or smaller."); return; }
     setCollectionFile(chosen);
+    updateCollectionPreview(chosen);
   }
 
   function chooseCarouselFile(chosen?: File) {

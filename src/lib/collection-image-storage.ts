@@ -20,7 +20,7 @@ function hasR2Env(): boolean {
   );
 }
 
-function useR2(): boolean {
+function shouldUseR2(): boolean {
   const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase();
   if (driver === "r2") return true;
   if (driver === "local") return false;
@@ -46,7 +46,7 @@ export async function saveCollectionImage(filename: string, bytes: Uint8Array, c
   if (!isValidCollectionImageFilename(filename)) {
     throw new Error("Invalid collection image filename.");
   }
-  if (useR2()) {
+  if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
     await r2.put(`collections/${filename}`, bytes, contentType, "inline");
     return;
@@ -57,7 +57,7 @@ export async function saveCollectionImage(filename: string, bytes: Uint8Array, c
 
 export async function removeCollectionImage(filename: string): Promise<void> {
   if (!isValidCollectionImageFilename(filename)) return;
-  if (useR2()) {
+  if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
     await r2.delete(`collections/${filename}`);
     return;
@@ -72,7 +72,7 @@ export async function getCollectionImage(filename: string): Promise<{ body: Read
     throw new Error("Invalid collection image filename.");
   }
   const contentType = imageContentType(filename);
-  if (useR2()) {
+  if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
     const result = await r2.get(`collections/${filename}`);
     return { body: result.body, size: result.size, contentType };
