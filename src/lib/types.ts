@@ -1,6 +1,13 @@
 export const categories = ["Living", "Dining", "Bedroom", "Outdoor", "Complete collection"] as const;
-export type Category = (typeof categories)[number];
+export type Category = string;
 export type StorageKind = "local" | "r2";
+export type Collection = {
+  id: string;
+  name: string;
+  imageFilename: string | null;
+  order: number;
+  createdAt: string;
+};
 export type Brochure = {
   id: string;
   title: string;
@@ -22,4 +29,4 @@ export type CarouselImage = {
   createdAt: string;
 };
 export type Settings = { instagram: string; facebook: string; whatsapp: string; phone: string; address: string; hours: string };
-export type Database = { brochures: Brochure[]; settings: Settings; carouselImages: CarouselImage[] };
+export type Database = { brochures: Brochure[]; settings: Settings; carouselImages: CarouselImage[]; collections: Collection[] };

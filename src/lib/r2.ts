@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export class StorageConfigurationError extends Error {
@@ -42,6 +42,28 @@ export function createR2Storage(config: R2Config, client = createR2Client(config
     },
     async previewUrl(filename: string) {
       return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: filename }), { expiresIn: 300 });
+    },
+    async uploadUrl(filename: string, contentType = "application/pdf", expiresIn = 300) {
+      return getSignedUrl(
+        client,
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: filename,
+          ContentType: contentType,
+          ContentDisposition: "inline; filename=dravohome-brochure.pdf",
+          CacheControl: "public, max-age=31536000",
+        }),
+        { expiresIn }
+      );
+    },
+    async head(filename: string) {
+      const result = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: filename }));
+      return { size: result.ContentLength ?? 0, contentType: result.ContentType };
+    },
+    async readRange(filename: string, start: number, end: number) {
+      const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: filename, Range: `bytes=${start}-${end}` }));
+      if (!result.Body) throw new Error("Cloudflare R2 returned an empty brochure response.");
+      return new Uint8Array(await result.Body.transformToByteArray());
     },
     async get(filename: string) {
       const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: filename }));

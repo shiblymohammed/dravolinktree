@@ -25,12 +25,15 @@ export async function GET(request: Request, context: Context) {
 export async function PATCH(request: Request, context: Context) {
   const denial = await guard(request); if (denial) return denial;
   const { id } = await context.params;
-  let fields;
-  try { fields = brochureFields(await request.json()); } catch (error) { return NextResponse.json({ error: (error as Error).message }, { status: 400 }); }
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
   try {
     const db = await readDatabase();
     const item = db.brochures.find(b => b.id === id);
     if (!item) return NextResponse.json({ error: "Brochure not found." }, { status: 404 });
+    const allowedCategories = db.collections.map(c => c.name);
+    let fields;
+    try { fields = brochureFields(body, allowedCategories); } catch (error) { return NextResponse.json({ error: (error as Error).message }, { status: 400 }); }
     Object.assign(item, fields);
     await updateBrochure(item);
     return NextResponse.json({ brochure: item });

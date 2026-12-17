@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSession, validCredentials, verifySession, SESSION_SECONDS } from "../src/lib/session";
-import { brochureFields, validatePdf, validateSettings, MAX_PDF_SIZE } from "../src/lib/validation";
+import { brochureFields, validateCollectionName, validateImageBuffer, validatePdf, validateSettings, MAX_IMAGE_SIZE, MAX_PDF_SIZE } from "../src/lib/validation";
 process.env.ADMIN_USERNAME = "test-admin";
 process.env.ADMIN_PASSWORD = "test-only-password-strong";
 process.env.SESSION_SECRET = "test-only-secret-32-characters-minimum";
@@ -29,7 +29,9 @@ test("changing the admin password invalidates existing sessions", () => {
 });
 test("uploads reject disguised, incomplete and oversized PDFs", () => {
   const pdf = Buffer.from("%PDF-1.4\nfixture\n%%EOF");
+  const paddedPdf = Buffer.concat([Buffer.from("\n  "), pdf, Buffer.alloc(4096, 0x20)]);
   assert.doesNotThrow(() => validatePdf(pdf, "collection.PDF"));
+  assert.doesNotThrow(() => validatePdf(paddedPdf, "padded.pdf"));
   assert.throws(() => validatePdf(Buffer.from("<html>hello</html>"), "file.pdf"));
   assert.throws(() => validatePdf(pdf, "file.html"));
   assert.throws(() => validatePdf(Buffer.from("%PDF-1.4\nmissing end"), "file.pdf"));
@@ -37,9 +39,22 @@ test("uploads reject disguised, incomplete and oversized PDFs", () => {
 });
 test("brochures enforce valid categories, lengths and publication status", () => {
   assert.deepEqual(brochureFields({ title: " Living ", category: "Living", published: false }), { title: "Living", category: "Living", description: "", published: false });
+  assert.deepEqual(brochureFields({ title: " Custom ", category: "Lighting" }, ["Living", "Lighting"]), { title: "Custom", category: "Lighting", description: "", published: true });
   assert.throws(() => brochureFields({ title: "", category: "Living" }));
   assert.throws(() => brochureFields({ title: "New", category: "Invalid" }));
   assert.throws(() => brochureFields({ title: "New", category: "Living", published: "false" }));
+});
+test("collections validate names and image files", () => {
+  assert.equal(validateCollectionName("  Living   Room  "), "Living Room");
+  assert.throws(() => validateCollectionName(""));
+  assert.throws(() => validateCollectionName("a".repeat(61)));
+  const png = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  assert.deepEqual(validateImageBuffer(png, "cover.PNG"), { ext: "png", contentType: "image/png" });
+  const jpeg = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]);
+  assert.deepEqual(validateImageBuffer(jpeg, "cover.jpg"), { ext: "jpg", contentType: "image/jpeg" });
+  assert.throws(() => validateImageBuffer(Buffer.from("not-an-image"), "cover.png"));
+  assert.throws(() => validateImageBuffer(png, "cover.svg"));
+  assert.throws(() => validateImageBuffer(Buffer.alloc(MAX_IMAGE_SIZE + 1), "cover.png"));
 });
 test("social settings block scripts, wrong hosts, credentials and malformed phone numbers", () => {
   const settings = { instagram: "https://www.instagram.com/example", facebook: "https://facebook.com/example", whatsapp: "+91 98765 43210", phone: "+91 98765 43210" };

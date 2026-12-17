@@ -6,9 +6,22 @@ import os from "node:os";
 const uploadsDirectory = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), ".data");
 import type { Brochure, StorageKind } from "./types";
 
+function hasR2Env(): boolean {
+  return Boolean(
+    process.env.R2_ACCOUNT_ID?.trim() &&
+    process.env.R2_ACCESS_KEY_ID?.trim() &&
+    process.env.R2_SECRET_ACCESS_KEY?.trim() &&
+    process.env.R2_BUCKET?.trim()
+  );
+}
+
 export function activeStorage(): StorageKind {
-  const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase() || "local";
+  const configured = process.env.STORAGE_DRIVER?.trim().toLowerCase();
+  const driver = configured || (hasR2Env() ? "r2" : "local");
   if (driver !== "local" && driver !== "r2") throw new StorageConfigurationError("STORAGE_DRIVER must be local or r2.");
+  if (driver === "local" && process.env.VERCEL) {
+    throw new StorageConfigurationError("Cloudflare R2 storage is required on Vercel because local disk (/tmp) is ephemeral. Set STORAGE_DRIVER=r2 and your R2_* environment variables.");
+  }
   if (driver === "r2") readR2Config();
   return driver;
 }

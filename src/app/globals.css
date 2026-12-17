@@ -309,3 +309,10 @@ form textarea { resize: vertical; }
 .carousel-dots { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
 .carousel-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.45); border: none; padding: 0; cursor: pointer; }
 .carousel-dot.active { background: white; }
+.strip-collections a:hover { color: var(--ink); }
+.collection-thumb { width: 48px; height: 48px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); background: #ebe5d9; display: block; }
+.collection-preview-wrap { display: flex; align-items: center; gap: 16px; padding: 14px; border: 1px solid var(--line); background: #f4f1eb; }
+.collection-preview-img { width: 72px; height: 72px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); background: #ebe5d9; display: block; }
+.collection-preview-meta { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #6a6155; min-width: 0; }
+.collection-preview-meta strong { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.collection-preview-meta span { font-size: 9px; color: #9c8e77; }
