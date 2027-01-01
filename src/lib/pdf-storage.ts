@@ -2,7 +2,6 @@ import "server-only";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createR2Storage, readR2Config, StorageConfigurationError } from "./r2";
-import os from "node:os";
 const uploadsDirectory = process.env.VERCEL ? "/tmp" : path.join(process.cwd(), ".data");
 import type { Brochure, StorageKind } from "./types";
 
@@ -17,7 +16,9 @@ function hasR2Env(): boolean {
 
 export function activeStorage(): StorageKind {
   const configured = process.env.STORAGE_DRIVER?.trim().toLowerCase();
-  const driver = configured || (hasR2Env() ? "r2" : "local");
+  let driver = configured || (hasR2Env() ? "r2" : "local");
+  // Local disk never persists on Vercel, so prefer R2 there whenever it is configured.
+  if (driver === "local" && process.env.VERCEL && hasR2Env()) driver = "r2";
   if (driver !== "local" && driver !== "r2") throw new StorageConfigurationError("STORAGE_DRIVER must be local or r2.");
   if (driver === "local" && process.env.VERCEL) {
     throw new StorageConfigurationError("Cloudflare R2 storage is required on Vercel because local disk (/tmp) is ephemeral. Set STORAGE_DRIVER=r2 and your R2_* environment variables.");

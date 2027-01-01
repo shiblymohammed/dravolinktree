@@ -1,6 +1,7 @@
 import { categories, type Category, type Settings } from "./types";
 export const MAX_PDF_SIZE = 20 * 1024 * 1024;
-export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+// Images pass through the server, and Vercel rejects request bodies over 4.5 MB.
+export const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
 export const ALLOWED_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"] as const;
 export const PDF_HEADER_WINDOW = 1024;
 export const PDF_FOOTER_WINDOW = 16384;
@@ -28,7 +29,7 @@ export function validateCollectionName(input: unknown): string {
 export function validateImageBuffer(buffer: Uint8Array, name: string): { ext: "jpg" | "jpeg" | "png" | "webp"; contentType: string } {
   const ext = name.split(".").pop()?.toLowerCase() as "jpg" | "jpeg" | "png" | "webp" | undefined;
   if (!ext || !ALLOWED_IMAGE_EXTENSIONS.includes(ext)) throw new Error("Only JPG, PNG, and WebP images are allowed.");
-  if (!buffer.length || buffer.length > MAX_IMAGE_SIZE) throw new Error("Image must be 5 MB or smaller.");
+  if (!buffer.length || buffer.length > MAX_IMAGE_SIZE) throw new Error("Image must be 4 MB or smaller.");
   const magic = buffer.subarray(0, 12);
   const isJPEG = magic.length >= 3 && magic[0] === 0xFF && magic[1] === 0xD8 && magic[2] === 0xFF;
   const isPNG = magic.length >= 4 && magic[0] === 0x89 && magic[1] === 0x50 && magic[2] === 0x4E && magic[3] === 0x47;

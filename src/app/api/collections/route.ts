@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Please choose an image for the collection." }, { status: 400 });
   }
   if (file.size > MAX_IMAGE_SIZE) {
-    return NextResponse.json({ error: "Image must be 5 MB or smaller." }, { status: 400 });
+    return NextResponse.json({ error: "Image must be 4 MB or smaller." }, { status: 400 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());

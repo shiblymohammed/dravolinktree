@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSession, validCredentials, verifySession, SESSION_SECONDS } from "../src/lib/session";
+import { createSession, credentialProblems, validCredentials, verifySession, SESSION_SECONDS } from "../src/lib/session";
+import { allowLoginAttempt, clearLoginAttempts } from "../src/lib/login-limit";
 import { brochureFields, validateCollectionName, validateImageBuffer, validatePdf, validateSettings, MAX_IMAGE_SIZE, MAX_PDF_SIZE } from "../src/lib/validation";
 process.env.ADMIN_USERNAME = "test-admin";
 process.env.ADMIN_PASSWORD = "test-only-password-strong";
@@ -19,6 +20,27 @@ test("credentials require the correct username and password", () => {
   assert.equal(validCredentials("test-admin", "test-only-password-strong"), true);
   assert.equal(validCredentials("test-admin", "incorrect-password"), false);
   assert.equal(validCredentials("other-admin", "test-only-password-strong"), false);
+});
+test("configuration problems name the variable without exposing its value", () => {
+  const { ADMIN_PASSWORD, SESSION_SECRET } = process.env;
+  assert.deepEqual(credentialProblems(), []);
+  try {
+    process.env.ADMIN_PASSWORD = "short-pass1";
+    delete process.env.SESSION_SECRET;
+    assert.deepEqual(credentialProblems(), ["ADMIN_PASSWORD is shorter than 12 characters", "SESSION_SECRET is missing or empty"]);
+  } finally {
+    process.env.ADMIN_PASSWORD = ADMIN_PASSWORD;
+    process.env.SESSION_SECRET = SESSION_SECRET;
+  }
+});
+test("sign-in attempts stay limited when the shared database is unavailable", async () => {
+  const offline = async () => { throw new Error("offline"); };
+  const now = 5_000_000;
+  for (let i = 0; i < 5; i++) assert.equal(await allowLoginAttempt("192.0.2.1", now, offline), true);
+  assert.equal(await allowLoginAttempt("192.0.2.1", now, offline), false);
+  assert.equal(await allowLoginAttempt("192.0.2.2", now, offline), true);
+  assert.equal(await allowLoginAttempt("192.0.2.1", now + 15 * 60 * 1000, offline), true);
+  await clearLoginAttempts("192.0.2.1", offline);
 });
 test("changing the admin password invalidates existing sessions", () => {
   const token = createSession("test-admin");

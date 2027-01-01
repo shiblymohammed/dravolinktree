@@ -6,9 +6,19 @@ function secret() {
   if (!value || value.length < 32) throw new Error("Set SESSION_SECRET to at least 32 characters in .env.local.");
   return value;
 }
-export function credentialsConfigured() {
-  return Boolean(process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length >= 12 && process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32);
+// Describes what is wrong with each variable. Never includes the values themselves.
+export function credentialProblems() {
+  const problems: string[] = [];
+  const check = (name: string, value: string | undefined, minimum: number) => {
+    if (!value) problems.push(`${name} is missing or empty`);
+    else if (value.length < minimum) problems.push(`${name} is shorter than ${minimum} characters`);
+  };
+  check("ADMIN_USERNAME", process.env.ADMIN_USERNAME, 1);
+  check("ADMIN_PASSWORD", process.env.ADMIN_PASSWORD, 12);
+  check("SESSION_SECRET", process.env.SESSION_SECRET, 32);
+  return problems;
 }
+export function credentialsConfigured() { return credentialProblems().length === 0; }
 function signature(payload: string) { return createHmac("sha256", secret()).update(`${payload}:${process.env.ADMIN_PASSWORD}`).digest("base64url"); }
 export function createSession(username: string, now = Date.now()) {
   const payload = Buffer.from(JSON.stringify({ username, expires: now + SESSION_SECONDS * 1000 })).toString("base64url");

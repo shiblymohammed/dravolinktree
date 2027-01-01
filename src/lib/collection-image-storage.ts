@@ -21,6 +21,8 @@ function hasR2Env(): boolean {
 }
 
 function shouldUseR2(): boolean {
+  // Vercel disk is temporary, so images saved there would disappear.
+  if (process.env.VERCEL) return true;
   const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase();
   if (driver === "r2") return true;
   if (driver === "local") return false;

@@ -140,7 +140,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     if (!chosen) return;
     const ext = chosen.name.split(".").pop()?.toLowerCase();
     if (!ext || !["jpg", "jpeg", "png", "webp"].includes(ext)) { setCollectionError("Only JPG, PNG, and WebP images are allowed."); return; }
-    if (chosen.size > MAX_IMAGE_SIZE) { setCollectionError("Image must be 5 MB or smaller."); return; }
+    if (chosen.size > MAX_IMAGE_SIZE) { setCollectionError("Image must be 4 MB or smaller."); return; }
     setCollectionFile(chosen);
     updateCollectionPreview(chosen);
   }
@@ -150,7 +150,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     if (!chosen) return;
     const ext = chosen.name.split(".").pop()?.toLowerCase();
     if (!ext || !["jpg", "jpeg", "png", "webp"].includes(ext)) { setCarouselError("Only JPG, PNG, and WebP images are allowed."); return; }
-    if (chosen.size > MAX_IMAGE_SIZE) { setCarouselError("Image must be 5 MB or smaller."); return; }
+    if (chosen.size > MAX_IMAGE_SIZE) { setCarouselError("Image must be 4 MB or smaller."); return; }
     setCarouselFile(chosen);
   }
 
@@ -516,7 +516,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                     <button className="solid-button" onClick={() => openCollectionEditor()}><Plus size={16} /> Add your first collection</button>
                   </div>
                 )}
-                <div className="admin-table-footer"><span>{collections.length} {collections.length === 1 ? "collection" : "collections"}</span><span>JPG, PNG, WebP · Up to 5 MB each</span></div>
+                <div className="admin-table-footer"><span>{collections.length} {collections.length === 1 ? "collection" : "collections"}</span><span>JPG, PNG, WebP · Up to 4 MB each</span></div>
               </section>
               <div className="admin-tip"><span className="tip-icon"><Check size={16} /></span><p>Collection images appear as brochure covers in your <Link href="/brochures" target="_blank">public brochure library <ArrowUpRight size={12} /></Link>. Renaming a collection automatically updates its brochures.</p></div>
             </>
@@ -529,7 +529,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                   <button className={`drop-zone ${carouselDragging ? "dragging" : ""} ${carouselFile ? "has-file" : ""}`} type="button" onClick={() => carouselInput.current?.click()} onDragOver={event => { event.preventDefault(); setCarouselDragging(true); }} onDragLeave={() => setCarouselDragging(false)} onDrop={event => { event.preventDefault(); setCarouselDragging(false); chooseCarouselFile(event.dataTransfer.files[0]); }} style={{ marginBottom: "20px" }}>
                     <UploadCloud size={30} strokeWidth={1.2} />
                     <strong>{carouselFile ? carouselFile.name : "Drop your image here"}</strong>
-                    <span>{carouselFile ? `${formatSize(carouselFile.size)} · Click to choose another image` : "or click to choose a file · JPG, PNG, WebP up to 5 MB"}</span>
+                    <span>{carouselFile ? `${formatSize(carouselFile.size)} · Click to choose another image` : "or click to choose a file · JPG, PNG, WebP up to 4 MB"}</span>
                   </button>
                   <label style={{ display: "flex", flexDirection: "column", gap: "9px", fontSize: "11px", color: "#6a6155", marginBottom: "20px" }}>
                     Alt text (required)
@@ -570,7 +570,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                     <p>Upload your first image to get started. Images will auto-advance on the homepage.</p>
                   </div>
                 )}
-                <div className="admin-table-footer"><span>{carouselImages.length} {carouselImages.length === 1 ? "image" : "images"}</span><span>JPG, PNG, WebP · Up to 5 MB each</span></div>
+                <div className="admin-table-footer"><span>{carouselImages.length} {carouselImages.length === 1 ? "image" : "images"}</span><span>JPG, PNG, WebP · Up to 4 MB each</span></div>
               </section>
             </>
           ) : (
@@ -684,7 +684,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                 >
                   <UploadCloud size={28} strokeWidth={1.2} />
                   <strong>{collectionFile ? collectionFile.name : editingCollection ? "Drop a new image to replace cover" : "Drop your collection image here"}</strong>
-                  <span>{collectionFile ? `${formatSize(collectionFile.size)} · Click to choose another image` : "or click to choose a file · JPG, PNG, WebP up to 5 MB (min 200×200px)"}</span>
+                  <span>{collectionFile ? `${formatSize(collectionFile.size)} · Click to choose another image` : "or click to choose a file · JPG, PNG, WebP up to 4 MB (min 200×200px)"}</span>
                 </button>
               </div>
 

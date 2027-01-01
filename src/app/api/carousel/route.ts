@@ -5,6 +5,7 @@ import path from "node:path";
 import imageSize from "image-size";
 import { guard, errorResponse } from "@/lib/api";
 import { readDatabase } from "@/lib/store";
+import { MAX_IMAGE_SIZE } from "@/lib/validation";
 import type { CarouselImage } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -37,9 +38,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Only JPG, PNG, and WebP images are allowed." }, { status: 400 });
   }
 
-  const maxSize = 5 * 1024 * 1024; // 5 MB
-  if (file.size > maxSize) {
-    return NextResponse.json({ error: "Image must be 5 MB or smaller." }, { status: 400 });
+  if (file.size > MAX_IMAGE_SIZE) {
+    return NextResponse.json({ error: "Image must be 4 MB or smaller." }, { status: 400 });
   }
 
   try {
