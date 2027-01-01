@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { sql } from "@vercel/postgres";
+import { withIsoDates } from "./format";
 import { categories as defaultCategories, type Brochure, type Collection, type Database, type Settings, type CarouselImage } from "./types";
 
 let collectionsInitPromise: Promise<void> | null = null;
@@ -63,10 +64,10 @@ export async function readDatabase(): Promise<Database> {
   ]);
 
   return {
-    brochures: brochuresData.rows as Brochure[],
-    carouselImages: carouselData.rows as CarouselImage[],
+    brochures: withIsoDates<Brochure>(brochuresData.rows),
+    carouselImages: withIsoDates<CarouselImage>(carouselData.rows),
     settings: (settingsData.rows[0] as Settings) || { instagram: "", facebook: "", whatsapp: "", phone: "", address: "", hours: "" },
-    collections: collectionsData.rows as Collection[],
+    collections: withIsoDates<Collection>(collectionsData.rows),
   };
 }
 
@@ -131,24 +132,24 @@ export async function listBrochures(publishedOnly = true): Promise<Brochure[]> {
     ? sql`SELECT * FROM brochures WHERE published = true ORDER BY "createdAt" DESC;`
     : sql`SELECT * FROM brochures ORDER BY "createdAt" DESC;`;
   const result = await query;
-  return result.rows as Brochure[];
+  return withIsoDates<Brochure>(result.rows);
 }
 
 export async function listCarouselImages(): Promise<CarouselImage[]> {
   const result = await sql`SELECT * FROM carousel_images ORDER BY "order" ASC;`;
-  return result.rows as CarouselImage[];
+  return withIsoDates<CarouselImage>(result.rows);
 }
 
 export async function listCollections(): Promise<Collection[]> {
   await ensureCollectionsTable();
   const result = await sql`SELECT id, name, "imageFilename", "order", "createdAt" FROM collections ORDER BY "order" ASC, "createdAt" ASC;`;
-  return result.rows as Collection[];
+  return withIsoDates<Collection>(result.rows);
 }
 
 export async function getCollectionById(id: string): Promise<Collection | null> {
   await ensureCollectionsTable();
   const result = await sql`SELECT id, name, "imageFilename", "order", "createdAt" FROM collections WHERE id = ${id};`;
-  return (result.rows[0] as Collection) ?? null;
+  return withIsoDates<Collection>(result.rows)[0] ?? null;
 }
 
 export async function insertCollection(collection: Collection) {

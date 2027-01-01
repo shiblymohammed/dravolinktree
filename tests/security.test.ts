@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSession, credentialProblems, validCredentials, verifySession, SESSION_SECONDS } from "../src/lib/session";
+import { withIsoDates } from "../src/lib/format";
 import { allowLoginAttempt, clearLoginAttempts } from "../src/lib/login-limit";
 import { brochureFields, validateCollectionName, validateImageBuffer, validatePdf, validateSettings, MAX_IMAGE_SIZE, MAX_PDF_SIZE } from "../src/lib/validation";
 process.env.ADMIN_USERNAME = "test-admin";
@@ -86,4 +87,12 @@ test("social settings block scripts, wrong hosts, credentials and malformed phon
   assert.throws(() => validateSettings({ ...settings, instagram: "https://user:password@instagram.com/example" }));
   assert.throws(() => validateSettings({ ...settings, phone: "abcdefg" }));
   assert.throws(() => validateSettings({ ...settings, phone: "-------" }));
+});
+test("database timestamps become sortable ISO strings", () => {
+  const rows = withIsoDates<{ id: string; createdAt: string }>([
+    { id: "old", createdAt: new Date("2026-01-01T00:00:00Z") },
+    { id: "new", createdAt: "2027-01-01T00:00:00.000Z" },
+  ]);
+  assert.equal(rows[0].createdAt, "2026-01-01T00:00:00.000Z");
+  assert.deepEqual(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(row => row.id), ["new", "old"]);
 });
