@@ -36,6 +36,8 @@ test("R2 upload, temporary preview, stream download and delete use the private b
   assert.equal((commands[0] as PutObjectCommand).input.Bucket, config.bucket);
   assert.equal((commands[0] as PutObjectCommand).input.Key, "test.pdf");
   assert.equal((commands[0] as PutObjectCommand).input.ContentType, "application/pdf");
+  const upload = new URL(await storage.uploadUrl("test.pdf"));
+  assert.equal(upload.searchParams.get("X-Amz-SignedHeaders"), "host", "browser uploads must not require extra signed headers");
   const url = new URL(await storage.previewUrl("test.pdf"));
   assert.equal(url.hostname, `${config.bucket}.${config.accountId}.r2.cloudflarestorage.com`);
   assert.equal(url.searchParams.get("X-Amz-Expires"), "300");

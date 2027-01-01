@@ -49,9 +49,9 @@ export function createR2Storage(config: R2Config, client = createR2Client(config
         new PutObjectCommand({
           Bucket: bucket,
           Key: filename,
+          // Only ContentType: other headers become part of the signature, and R2 rejects
+          // the browser's upload unless it sends them too.
           ContentType: contentType,
-          ContentDisposition: "inline; filename=dravohome-brochure.pdf",
-          CacheControl: "public, max-age=31536000",
         }),
         { expiresIn }
       );

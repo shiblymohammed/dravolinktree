@@ -186,6 +186,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
         let uploadedDirectly = false;
         if (ticket.mode === "direct") {
           let putOk = false;
+          let putStatus = 0;
           try {
             const putResponse = await fetch(ticket.uploadUrl, {
               method: "PUT",
@@ -193,6 +194,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
               body: chosenFile,
             });
             putOk = putResponse.ok;
+            putStatus = putResponse.status;
           } catch {
             putOk = false;
           }
@@ -210,7 +212,9 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
               }),
             })) as { brochure: Brochure };
           } else if (chosenFile.size > 4 * 1024 * 1024) {
-            throw new Error("Direct upload to Cloudflare R2 failed. Ensure your R2 bucket CORS policy allows PUT requests from this site's origin.");
+            throw new Error(putStatus
+              ? `Cloudflare R2 rejected the upload (HTTP ${putStatus}). Check the R2 access keys and their write permission.`
+              : "The upload to Cloudflare R2 could not be completed. Check your connection and that the bucket's CORS policy allows PUT requests from this site.");
           }
         }
 
