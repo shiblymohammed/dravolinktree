@@ -65,10 +65,11 @@ export function BrochureLibrary({
           {shown.map((item, index) => {
             const matchedCollection = collectionByName.get(item.category.toLowerCase());
             const hasCustomImage = Boolean(matchedCollection?.imageFilename);
-            const coverSrc = hasCustomImage
+            const ownCover = item.coverFilename ? `/images/covers/${item.coverFilename}` : null;
+            const coverSrc = ownCover ?? (hasCustomImage
               ? `/images/collections/${matchedCollection!.imageFilename}`
-              : "/images/hero.png";
-            const coverClass = hasCustomImage
+              : "/images/hero.png");
+            const coverClass = ownCover || hasCustomImage
               ? "brochure-cover"
               : `brochure-cover cover-${item.category.toLowerCase().split(" ")[0]}`;
 
@@ -83,12 +84,14 @@ export function BrochureLibrary({
                 >
                   <Image
                     src={coverSrc}
-                    alt={`${item.category} collection`}
+                    alt={ownCover ? `Cover of ${item.title}` : `${item.category} collection`}
                     fill
-                    unoptimized={hasCustomImage}
-                    style={hasCustomImage ? { objectPosition: "center" } : undefined}
+                    unoptimized={Boolean(ownCover) || hasCustomImage}
+                    style={ownCover || hasCustomImage ? { objectPosition: "center" } : undefined}
                     sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
                   />
+                  {/* An uploaded cover has its own design, so it is shown without text on top. */}
+                  {!ownCover && <>
                   <span className="cover-overlay" />
                   <span className="cover-top">
                     dravo<span>home</span>
@@ -102,6 +105,7 @@ export function BrochureLibrary({
                   <span className="cover-pdf">
                     EXPLORE THE COLLECTION <ArrowUpRight size={17} />
                   </span>
+                  </>}
                 </a>
                 <div className="brochure-info">
                   <span className="eyebrow">{item.category}</span>

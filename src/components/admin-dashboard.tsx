@@ -6,6 +6,7 @@ import { ArrowUpRight, BookOpen, Check, ChevronDown, ChevronUp, CircleCheck, Eye
 import { Brand } from "./brand";
 import { type Brochure, type CarouselImage, type Collection, type Database, type Settings } from "@/lib/types";
 import { formatSize } from "@/lib/format";
+import { shrinkImage } from "@/lib/shrink-image";
 import { MAX_IMAGE_SIZE, MAX_PDF_SIZE } from "@/lib/validation";
 
 export function AdminDashboard({ initialData }: { initialData: Database }) {
@@ -27,6 +28,12 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
   const [pendingDelete, setPendingDelete] = useState<Brochure | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [pageError, setPageError] = useState("");
+
+  // Brochure cover state
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverRemoved, setCoverRemoved] = useState(false);
+  const [coverPreparing, setCoverPreparing] = useState(false);
 
   // Collection management state
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
@@ -55,6 +62,8 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
   const carouselDeleteDialog = useRef<HTMLDialogElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const collectionInput = useRef<HTMLInputElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const coverRequest = useRef(0);
   const carouselInput = useRef<HTMLInputElement>(null);
   const refreshTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -84,9 +93,12 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     };
   }, []);
 
+  useEffect(() => () => { if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl); }, [coverPreviewUrl]);
+
   const published = brochures.filter(item => item.published).length;
   const shown = brochures.filter(item => `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase()) && (filter === "All brochures" || item.published === (filter === "Published")));
 
+  const coverShown = coverPreviewUrl || (!coverRemoved && editing?.coverFilename ? `/images/covers/${editing.coverFilename}` : null);
   const brochureCategoryOptions = (() => {
     const names = collections.map(c => c.name);
     if (editing && editing.category && !names.includes(editing.category)) {
@@ -116,7 +128,37 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
     return result as T;
   }
 
-  function openEditor(item: Brochure | null = null) { setEditing(item); setFile(null); setError(""); setModalOpen(true); }
+  function openEditor(item: Brochure | null = null) { setEditing(item); setFile(null); resetCover(); setError(""); setModalOpen(true); }
+
+  function resetCover() {
+    coverRequest.current += 1;
+    setCoverFile(null); setCoverPreviewUrl(null); setCoverRemoved(false); setCoverPreparing(false);
+  }
+
+  async function chooseCover(chosen?: File) {
+    if (!chosen) return;
+    setError("");
+    const current = ++coverRequest.current;
+    setCoverPreparing(true);
+    try {
+      const ready = await shrinkImage(chosen);
+      if (current !== coverRequest.current) return;
+      setCoverFile(ready); setCoverPreviewUrl(URL.createObjectURL(ready)); setCoverRemoved(false);
+    } catch (error) {
+      if (current === coverRequest.current) setError((error as Error).message);
+    } finally { if (current === coverRequest.current) setCoverPreparing(false); }
+  }
+
+  async function saveCover(brochure: Brochure): Promise<Brochure> {
+    const url = `/api/brochures/${brochure.id}/cover`;
+    if (coverFile) {
+      const data = new FormData();
+      data.set("file", coverFile);
+      return (await request<{ brochure: Brochure }>(url, { method: "POST", body: data })).brochure;
+    }
+    if (coverRemoved && brochure.coverFilename) return (await request<{ brochure: Brochure }>(url, { method: "DELETE" })).brochure;
+    return brochure;
+  }
 
   function openCollectionEditor(item: Collection | null = null) {
     setEditingCollection(item);
@@ -224,6 +266,15 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
           result = (await request("/api/brochures", { method: "POST", body: data })) as { brochure: Brochure };
         }
         setBrochures(items => [result!.brochure, ...items]);
+      }
+      const saved = result!.brochure;
+      try {
+        const withCover = await saveCover(saved);
+        setBrochures(items => items.map(item => item.id === withCover.id ? withCover : item));
+      } catch (error) {
+        // The brochure itself is saved: keep the editor open on it so only the cover is retried.
+        setEditing(saved); setFile(null);
+        throw new Error(`The brochure was saved, but its cover was not: ${(error as Error).message}`);
       }
       setModalOpen(false); setNotice(editing ? "Brochure updated." : "Your brochure has been uploaded."); router.refresh();
     } catch (error) { setError((error as Error).message); } finally { setBusy(false); }
@@ -446,7 +497,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                       <tbody>
                         {shown.map(item => (
                           <tr key={item.id}>
-                            <td><div className="table-file"><span><FileText size={23} strokeWidth={1.3} /></span><div><strong>{item.title}</strong><small>PDF · {formatSize(item.size)}</small></div></div></td>
+                            <td><div className="table-file">{item.coverFilename ? <img src={`/images/covers/${item.coverFilename}`} alt="" className="collection-thumb" /> : <span><FileText size={23} strokeWidth={1.3} /></span>}<div><strong>{item.title}</strong><small>PDF · {formatSize(item.size)}</small></div></div></td>
                             <td>{item.category}</td>
                             <td><span className={`status-badge ${item.published ? "published" : "draft"}`}><span />{item.published ? "Published" : "Draft"}</span></td>
                             <td>{new Date(item.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td>
@@ -618,6 +669,18 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
                   </button>
                 </>
               )}
+              <div className="collection-preview-wrap cover-field">
+                <input ref={coverInput} type="file" aria-label="Cover image file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={event => { chooseCover(event.target.files?.[0]); event.target.value = ""; }} />
+                {coverShown ? <img src={coverShown} alt="Cover preview" className="collection-preview-img" /> : <span className="collection-preview-img cover-placeholder"><ImageIcon size={22} strokeWidth={1.3} /></span>}
+                <div className="collection-preview-meta">
+                  <strong>Cover image <em>(optional)</em></strong>
+                  <span>{coverPreparing ? "Preparing image…" : coverFile ? "Ready to save" : coverShown ? "Shown on your brochures page" : "Without one, the collection image is shown."}</span>
+                  <div className="cover-buttons">
+                    <button type="button" className="text-button" disabled={busy || coverPreparing} onClick={() => coverInput.current?.click()}>{coverShown ? "Change cover" : "Choose cover"}</button>
+                    {coverShown && <button type="button" className="text-button" disabled={busy || coverPreparing} onClick={() => { resetCover(); setCoverRemoved(true); }}>Remove cover</button>}
+                  </div>
+                </div>
+              </div>
               <label>Brochure title<input name="title" required maxLength={100} defaultValue={editing?.title} placeholder="e.g. The Living Collection" /></label>
               <label>
                 Collection
@@ -634,7 +697,7 @@ export function AdminDashboard({ initialData }: { initialData: Database }) {
               {error && <p role="alert" className="error-message">{error}</p>}
               <div className="dialog-footer">
                 <button className="outline-button" type="button" disabled={busy} onClick={() => setModalOpen(false)}>Cancel</button>
-                <button className="solid-button" type="submit" disabled={busy || !brochureCategoryOptions.length}>{busy ? "Saving…" : editing ? "Save changes" : "Upload brochure"}{busy ? <LoaderCircle size={16} className="spin" /> : <ArrowUpRight size={16} />}</button>
+                <button className="solid-button" type="submit" disabled={busy || coverPreparing || !brochureCategoryOptions.length}>{busy ? "Saving…" : editing ? "Save changes" : "Upload brochure"}{busy ? <LoaderCircle size={16} className="spin" /> : <ArrowUpRight size={16} />}</button>
               </div>
             </form>
           </>

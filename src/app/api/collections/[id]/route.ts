@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import imageSize from "image-size";
 import { guard, errorResponse } from "@/lib/api";
 import { getCollectionById, listCollections, removeCollection, updateCollection } from "@/lib/store";
-import { removeCollectionImage, saveCollectionImage } from "@/lib/collection-image-storage";
+import { removeImage, saveImage } from "@/lib/image-storage";
 import { MAX_IMAGE_SIZE, validateCollectionName, validateImageBuffer } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -110,7 +110,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     let finalImageFilename = existing.imageFilename;
     if (newImageBuffer) {
       const filename = `${randomUUID()}.${newImageExt}`;
-      await saveCollectionImage(filename, newImageBuffer, newImageContentType);
+      await saveImage("collections", filename, newImageBuffer, newImageContentType);
       uploadedFilename = filename;
       finalImageFilename = filename;
     }
@@ -125,7 +125,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     await updateCollection(updated, existing.name);
 
     if (uploadedFilename && existing.imageFilename && existing.imageFilename !== uploadedFilename) {
-      await removeCollectionImage(existing.imageFilename).catch(err =>
+      await removeImage("collections", existing.imageFilename).catch(err =>
         console.warn(`Failed to delete old collection image: ${existing.imageFilename}`, err)
       );
     }
@@ -136,7 +136,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     });
   } catch (error) {
     if (uploadedFilename) {
-      await removeCollectionImage(uploadedFilename).catch(err =>
+      await removeImage("collections", uploadedFilename).catch(err =>
         console.warn("Failed to clean up collection image after error:", err)
       );
     }
@@ -158,7 +158,7 @@ export async function DELETE(request: NextRequest, context: Context) {
     await removeCollection(id);
 
     if (existing.imageFilename) {
-      await removeCollectionImage(existing.imageFilename).catch(err =>
+      await removeImage("collections", existing.imageFilename).catch(err =>
         console.warn(`Failed to delete collection image: ${existing.imageFilename}`, err)
       );
     }

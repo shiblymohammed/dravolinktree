@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { guard, errorResponse } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
 import { readDatabase, updateBrochure, removeBrochure } from "@/lib/store";
+import { removeImage } from "@/lib/image-storage";
 import { removePdf, servePdf } from "@/lib/pdf-storage";
 import { StorageConfigurationError } from "@/lib/r2";
 import { brochureFields } from "@/lib/validation";
@@ -47,6 +48,7 @@ export async function DELETE(request: Request, context: Context) {
     if (!brochure) return NextResponse.json({ error: "Brochure not found." }, { status: 404 });
     await removePdf(brochure.filename, brochure.storage || "local");
     await removeBrochure(id);
+    if (brochure.coverFilename) await removeImage("covers", brochure.coverFilename).catch(error => console.warn("Failed to delete brochure cover:", error));
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof StorageConfigurationError) return NextResponse.json({ error: error.message }, { status: 503 });

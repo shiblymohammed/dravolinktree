@@ -3,11 +3,10 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createR2Storage, readR2Config } from "./r2";
 
-const localDir = process.env.VERCEL
-  ? path.join("/tmp", "collections")
-  : path.join(process.cwd(), ".data", "collections");
+export type ImageFolder = "collections" | "covers";
+const localRoot = path.join(process.cwd(), ".data");
 
-export function isValidCollectionImageFilename(filename: string): boolean {
+export function isValidImageFilename(filename: string): boolean {
   return /^[a-f0-9-]+\.(jpg|jpeg|png|webp)$/i.test(filename);
 }
 
@@ -29,11 +28,11 @@ function shouldUseR2(): boolean {
   return hasR2Env();
 }
 
-function localPath(filename: string): string {
-  if (!isValidCollectionImageFilename(filename)) {
-    throw new Error("Invalid collection image filename.");
+function localPath(folder: ImageFolder, filename: string): string {
+  if (!isValidImageFilename(filename)) {
+    throw new Error("Invalid image filename.");
   }
-  return path.join(localDir, filename);
+  return path.join(localRoot, folder, filename);
 }
 
 export function imageContentType(filename: string): string {
@@ -44,41 +43,41 @@ export function imageContentType(filename: string): string {
   return "application/octet-stream";
 }
 
-export async function saveCollectionImage(filename: string, bytes: Uint8Array, contentType: string): Promise<void> {
-  if (!isValidCollectionImageFilename(filename)) {
-    throw new Error("Invalid collection image filename.");
+export async function saveImage(folder: ImageFolder, filename: string, bytes: Uint8Array, contentType: string): Promise<void> {
+  if (!isValidImageFilename(filename)) {
+    throw new Error("Invalid image filename.");
   }
   if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
-    await r2.put(`collections/${filename}`, bytes, contentType, "inline");
+    await r2.put(`${folder}/${filename}`, bytes, contentType, "inline");
     return;
   }
-  await mkdir(localDir, { recursive: true });
-  await writeFile(localPath(filename), bytes, { flag: "wx", mode: 0o600 });
+  await mkdir(path.join(localRoot, folder), { recursive: true });
+  await writeFile(localPath(folder, filename), bytes, { flag: "wx", mode: 0o600 });
 }
 
-export async function removeCollectionImage(filename: string): Promise<void> {
-  if (!isValidCollectionImageFilename(filename)) return;
+export async function removeImage(folder: ImageFolder, filename: string): Promise<void> {
+  if (!isValidImageFilename(filename)) return;
   if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
-    await r2.delete(`collections/${filename}`);
+    await r2.delete(`${folder}/${filename}`);
     return;
   }
-  await unlink(localPath(filename)).catch(error => {
+  await unlink(localPath(folder, filename)).catch(error => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   });
 }
 
-export async function getCollectionImage(filename: string): Promise<{ body: ReadableStream | Uint8Array; size?: number; contentType: string }> {
-  if (!isValidCollectionImageFilename(filename)) {
-    throw new Error("Invalid collection image filename.");
+export async function getImage(folder: ImageFolder, filename: string): Promise<{ body: ReadableStream | Uint8Array; size?: number; contentType: string }> {
+  if (!isValidImageFilename(filename)) {
+    throw new Error("Invalid image filename.");
   }
   const contentType = imageContentType(filename);
   if (shouldUseR2()) {
     const r2 = createR2Storage(readR2Config());
-    const result = await r2.get(`collections/${filename}`);
+    const result = await r2.get(`${folder}/${filename}`);
     return { body: result.body, size: result.size, contentType };
   }
-  const bytes = await readFile(localPath(filename));
+  const bytes = await readFile(localPath(folder, filename));
   return { body: bytes, size: bytes.length, contentType };
 }

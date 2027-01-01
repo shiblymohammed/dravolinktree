@@ -4,6 +4,7 @@ out/
 .env*
 !.env.example
 data/
+.data/
 test-results/
 *.tsbuildinfo
 next-env.d.ts

@@ -108,6 +108,25 @@ export async function updateBrochure(b: Brochure) {
   `;
 }
 
+export async function getBrochureById(id: string): Promise<Brochure | null> {
+  const result = await sql`SELECT * FROM brochures WHERE id = ${id};`;
+  return withIsoDates<Brochure>(result.rows)[0] ?? null;
+}
+
+let coverColumnPromise: Promise<void> | null = null;
+/** Adds the cover column the first time a cover is saved. Reads work with or without it. */
+function ensureCoverColumn(): Promise<void> {
+  coverColumnPromise ??= (async () => {
+    await sql`ALTER TABLE brochures ADD COLUMN IF NOT EXISTS "coverFilename" TEXT;`;
+  })().catch(error => { coverColumnPromise = null; throw error; });
+  return coverColumnPromise;
+}
+
+export async function setBrochureCover(id: string, filename: string | null) {
+  await ensureCoverColumn();
+  await sql`UPDATE brochures SET "coverFilename" = ${filename} WHERE id = ${id};`;
+}
+
 export async function removeBrochure(id: string) {
   await sql`DELETE FROM brochures WHERE id = ${id};`;
 }

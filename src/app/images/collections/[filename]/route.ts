@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { getCollectionImage, isValidCollectionImageFilename } from "@/lib/collection-image-storage";
+import { getImage, isValidImageFilename } from "@/lib/image-storage";
 
 export const runtime = "nodejs";
 
 export async function GET(_request: Request, props: { params: Promise<{ filename: string }> }) {
   const { filename } = await props.params;
-  if (!isValidCollectionImageFilename(filename)) {
+  if (!isValidImageFilename(filename)) {
     return new NextResponse("Image not found", { status: 404 });
   }
 
   try {
-    const result = await getCollectionImage(filename);
+    const result = await getImage("collections", filename);
     const headers: Record<string, string> = {
       "Content-Type": result.contentType,
       "Cache-Control": "public, max-age=31536000, immutable",

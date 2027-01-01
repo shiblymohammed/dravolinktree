@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import imageSize from "image-size";
 import { guard, errorResponse } from "@/lib/api";
 import { insertCollection, listCollections } from "@/lib/store";
-import { removeCollectionImage, saveCollectionImage } from "@/lib/collection-image-storage";
+import { removeImage, saveImage } from "@/lib/image-storage";
 import { MAX_IMAGE_SIZE, validateCollectionName, validateImageBuffer } from "@/lib/validation";
 import type { Collection } from "@/lib/types";
 
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     }
 
     const filename = `${randomUUID()}.${ext}`;
-    await saveCollectionImage(filename, buffer, contentType);
+    await saveImage("collections", filename, buffer, contentType);
     uploadedFilename = filename;
 
     const maxOrder = Math.max(0, ...existing.map(item => item.order));
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ collection }, { status: 201 });
   } catch (error) {
     if (uploadedFilename) {
-      await removeCollectionImage(uploadedFilename).catch(err =>
+      await removeImage("collections", uploadedFilename).catch(err =>
         console.warn("Failed to clean up collection image after error:", err)
       );
     }

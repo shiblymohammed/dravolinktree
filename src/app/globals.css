@@ -316,3 +316,19 @@ form textarea { resize: vertical; }
 .collection-preview-meta { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #6a6155; min-width: 0; }
 .collection-preview-meta strong { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .collection-preview-meta span { font-size: 9px; color: #9c8e77; }
+.cover-field .collection-preview-img { width: 78px; height: 90px; }
+.cover-placeholder { display: grid; place-items: center; color: #a18b69; }
+.collection-preview-meta strong em { font-style: normal; font-weight: 400; color: #9c8e77; }
+.cover-buttons { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.cover-buttons .text-button { min-height: 36px; }
+.collection-preview-meta strong em { font-family: inherit; }
+@media (max-width: 800px) { .admin-sidebar nav { flex-wrap: wrap; } }
+@media (max-width: 520px) {
+  .admin-sidebar nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 12px; }
+  .admin-sidebar nav button { min-width: 0; }
+  /* iOS zooms the page when a focused field has text under 16px. */
+  .editor-dialog input, .editor-dialog select, .editor-dialog textarea { font-size: 16px; }
+}
+/* Keeps the visually hidden column label inside the scrolling table, so it cannot widen the page. */
+.table-scroll { position: relative; }
+input.sr-only { width: 1px; height: 1px; padding: 0; }

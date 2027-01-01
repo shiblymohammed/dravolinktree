@@ -16,6 +16,8 @@ export type Brochure = {
   filename: string;
   /** Older records without this field remain on local disk. */
   storage?: StorageKind;
+  /** Optional cover; the collection image is shown when it is not set. */
+  coverFilename?: string | null;
   originalName: string;
   size: number;
   published: boolean;
